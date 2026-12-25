@@ -1,62 +1,45 @@
 import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Headers,
-  Query,
-  HttpCode,
-  HttpStatus,
-  Param,
-  ParseIntPipe,
-  Post,
-  Put,
-  UseGuards,
-  UseInterceptors,
+ Controller, Get, Post, Put, Delete, Patch,
+ Param, Body, HttpCode, HttpStatus,
+ UseInterceptors, ParseIntPipe
 } from '@nestjs/common';
-import { RolesGuard } from '../common/guards/roles.guard';
-import { LoggingInterceptor } from '../common/interceptors/logging.interceptor';
-import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
+import { ProductsService } from './products.service';
+import { ReduceStockDto } from './dto/reduce-stock.dto';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
-import { QueryProductDto } from './dto/query-product.dto';
-import { ProductsService } from './products.service';
-
+import { ProductResponseDto } from './dto/product-response.dto';
+import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 @Controller('products')
-@UseInterceptors(LoggingInterceptor, TransformInterceptor)
+@UseInterceptors(TransformInterceptor)
 export class ProductsController {
-  constructor(private readonly service: ProductsService) {}
-
-  @Get()
-  findAll(@Query() query: QueryProductDto) {
-    return this.service.findAll(query);
-  }
-
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.service.findOne(id);
-  }
-
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  async create(
-    @Body() dto: CreateProductDto,
-    @Headers('x-user-id') userId?: string,
-  ) {
-    if (userId) await this.service.validateUser(userId);
-    return this.service.create(dto);
-  }
-
-  @Put(':id')
-  @UseGuards(RolesGuard)
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateProductDto) {
-    return this.service.update(id, dto);
-  }
-
-  @Delete(':id')
-  @UseGuards(RolesGuard)
-  @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.service.remove(id);
-  }
+ constructor(private readonly productsService: ProductsService) {}
+ @Get()
+ async findAll(): Promise<ProductResponseDto[]> {
+ return this.productsService.findAll();
+ }
+ @Get(':id')
+ async findOne(@Param('id', ParseIntPipe) id: number): Promise<ProductResponseDto> {
+ return this.productsService.findOne(id);
+ }
+ @Post()
+ @HttpCode(HttpStatus.CREATED)
+ async create(@Body() createProductDto: CreateProductDto): Promise<ProductResponseDto> {
+ return this.productsService.create(createProductDto);
+ }
+ @Put(':id')
+ async update(
+ @Param('id', ParseIntPipe) id: number,
+ @Body() updateProductDto: UpdateProductDto,
+ ): Promise<ProductResponseDto> {
+ return this.productsService.update(id, updateProductDto);
+ }
+@Patch(':id/reduce-stock')
+reduceStock(@Param('id', ParseIntPipe) id: number, @Body() dto: ReduceStockDto) {
+return this.productsService.reduceStock(id, dto.quantity);
+ }
+ @Delete(':id')
+ @HttpCode(HttpStatus.NO_CONTENT)
+ async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+ return this.productsService.remove(id);
+ }
 }
